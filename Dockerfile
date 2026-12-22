@@ -1,6 +1,6 @@
 # syntax = docker/dockerfile:1.4
 
-ARG UBUNTU_IMAGE=ghcr.io/dbca-wa/docker-apps-dev:ubuntu_2604_base_python_node
+ARG UBUNTU_IMAGE=ghcr.io/dbca-wa/docker-apps-dev:ubuntu_2604_base_python
 ARG GIT_COMMIT_HASH="unknown"
 
 # --- Builder: install OS build deps, create venv, install python deps ---
