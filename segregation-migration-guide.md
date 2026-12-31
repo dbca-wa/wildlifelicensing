@@ -4,7 +4,7 @@
 
 Dump base tables and data required fo Wildlife Licensing
 ```
-pg_dump -U ledger_user_name -W --exclude-table='django_cron*' -t 'wl_*' -t 'django_*' -t 'auth_*' -t 'basket_*' -t 'accounts_*' -t 'address_*' -t 'catalogue_*' -t 'partner_*' -t 'licence_*' -t 'social_auth_*' -t 'customer_*' -t 'voucher_*' -t 'payments_*' -t 'promotions_*'  -t 'offer_*' -t 'order_*' ledger_database_name -h ledger_database_host > wl_ledger_tables.sql
+pg_dump -U ledger_user_name -W --exclude-table='django_cron*' -t 'wl_*' -t 'django_*' -t 'auth_group' -t 'auth_group_permissions' -t 'auth_permission' -t 'accounts_*' -t 'address_*' -t 'licence_licence' -t 'licence_licencetype'' ledger_database_name -h ledger_database_host > wl_ledger_tables.sql
 ```
 
 Dump only the reversion table schema (will assess this data at a later date)
@@ -387,17 +387,22 @@ DROP TABLE wl_applications_application_documents_old CASCADE;
 DROP TABLE wl_main_communicationslogentry_documents_old CASCADE;
 ```
 
-**Step 14: Import the data from the products fixture::**
+** Step 14: Migrate wl_main
+```
+./manage.py migrate wl_main
+```
+
+**Step 15: Import the data from the products fixture::**
 ```
 ./manage.py loaddata wildlifelicensing/apps/main/fixtures/products.json
 ```
 
-**Step 15: Create system groups from old auth group tables**
+**Step 16: Create system groups from old auth group tables**
 ```
 ./manage.py create_system_group_permissions
 ```
 
-**Step 16: Fix Data Descriptors for ReturnType Model in Django Admin**
+**Step 17: Fix Data Descriptors for ReturnType Model in Django Admin**
 
 Wildlife Licensing datapackage and tableschema changes:
 
@@ -421,7 +426,7 @@ The only valid format entries for string are: "default", "email", "uri" and "bin
 To solve this one we simply remove the format entry for DATUM field as it seems it was put
 there by accident.
 
-**Step 17: Fix table owner for assessor group tables**
+**Step 18: Fix table owner for assessor group tables**
 
 After completing the migration, the following tables may have their owner set to `postgres`, which prevents Django from accessing them as the application user. Change the owner to the correct database user (e.g., `wildlifelicensing_dev`) as follows:
 
@@ -432,7 +437,7 @@ ALTER TABLE wl_main_assessorgroupmembers OWNER TO wildlifelicensing_dev;
 
 This step is required to ensure Django can access these tables without permission errors.
 
-**Step 18: Reset PostgreSQL Sequences for Restored Tables**
+**Step 19: Reset PostgreSQL Sequences for Restored Tables**
 
 After all migrations and data restores are complete, it is essential to reset the sequence values for tables with auto-incrementing primary keys. This ensures that new records do not conflict with existing IDs and prevents IntegrityError exceptions due to duplicate key values.
 
@@ -476,3 +481,18 @@ exit()
 
 **Purpose:**
 When data is restored from another environment, the sequence objects that generate new IDs may not be updated automatically. If the sequence is behind the actual maximum ID in the table, attempts to insert new records will result in duplicate key errors. This approach uses Django's database connection to reset all sequences in a single operation, which is more convenient than running individual SQL commands for each table.
+
+
+**Step 20: Drop accounts and address tables**
+```
+DROP TABLE
+  public.accounts_address, public.accounts_communicationslogentry,
+  public.accounts_document, public.accounts_emailidentity,
+  public.accounts_emailuser_documents, public.accounts_emailuser_groups,
+  public.accounts_emailuser_user_permissions, public.accounts_emailuseraction,
+  public.accounts_emailuserchangelog, public.accounts_emailuserlogdocument,
+  public.accounts_emailuserlogentry, public.accounts_organisation,
+  public.accounts_organisationaddress, public.accounts_privatedocument,
+  public.accounts_profile, public.address_country, public.address_useraddress
+CASCADE;
+```
